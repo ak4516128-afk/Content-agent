@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>दिमागी अड्डा Dashboard</title>
+<style>
+:root{--bg:#f5f4f0;--card:#fff;--ink:#1d2230;--mut:#687084;--line:#e4e2da;--acc:#c77d00}
+@media (prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1b1e28;--ink:#eceef4;--mut:#9aa1b3;--line:#2b2f3d;--acc:#ffc043}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto}
+h1{margin:0;font-size:22px}h2{margin:0 0 8px;font-size:16px;color:var(--acc)}
+.mut{color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.stats{display:flex;gap:18px;flex-wrap:wrap}.stats b{display:block;font-size:22px}
+ol{margin:0;padding-left:20px}li{margin-bottom:8px;overflow-wrap:anywhere}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>💡 दिमागी अड्डा</h1>
+<div class="mut" id="sub">Data load हो रहा है…</div>
+<div class="grid">
+<section class="card"><h2>📊 Analyst</h2><div id="analyst"></div></section>
+<section class="card"><h2>🧠 Ideator</h2><div id="ideator"></div></section>
+<section class="card"><h2>✍️ Hook &amp; Script</h2><div id="hook"></div></section>
+<section class="card"><h2>🗓️ Planner</h2><div id="planner"></div></section>
+<section class="card"><h2>💬 DM Manager</h2><div>अभी connect नहीं है।</div><div class="mut">Scraper से DMs नहीं मिलते। इसके लिए अलग रास्ता चाहिए।</div></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=n=>n==null?"—":n.toLocaleString("en-IN");
+const first=p=>{const t=(p.caption||"").trim().split("\n")[0];return t.length>90?t.slice(0,90)+"…":t||"(caption नहीं)"};
+const link=p=>/^https:\/\/www\.instagram\.com\//.test(p.url)?`<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(first(p))}</a>`:esc(first(p));
+fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("data.json नहीं मिली");return r.json()}).then(d=>{
+  const all=d.competitors.flatMap(c=>c.posts.map(p=>({...p,handle:c.handle}))).filter(p=>p.plays!=null).sort((a,b)=>b.plays-a.plays);
+  const top=all.slice(0,3);
+  $("sub").textContent=`@${d.me.handle} · data: ${d.updated}`;
+  const rows=d.competitors.map(c=>{const v=c.posts.map(p=>p.plays).filter(x=>x!=null).sort((a,b)=>a-b);
+    const m=v.length?(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2:null;
+    return `<li>@${esc(c.handle)}: बीच का आँकड़ा <b>${num(m&&Math.round(m))}</b> plays (${v.length} videos)</li>`}).join("");
+  $("analyst").innerHTML=`<div class="stats"><div><b>${d.me.posts.length}</b>आपकी posts</div><div><b>${all.length}</b>competitor videos</div></div><ol>${rows}</ol>`;
+  $("ideator").innerHTML=`<div class="mut">सबसे ज़्यादा चली कहानियाँ। इनसे सीखें, copy न करें।</div><ol>${top.map(p=>`<li>${link(p)}<div class="mut">${num(p.plays)} plays · @${esc(p.handle)}</div></li>`).join("")}</ol>`;
+  $("hook").innerHTML=`<div class="mut">शुरुआती ढाँचे (पहले से लिखे हुए)</div><ol><li>"सच बोला तो सज़ा, झूठ बोला तो भी… अब क्या करोगे?"</li><li>"दुकानदार को कुल कितने का नुकसान हुआ?"</li><li>"सिर्फ़ 2 शब्दों से हारी हुई बाज़ी कैसे जीतें?"</li></ol>`;
+  const plan=["नई पहेली (Part 1)","जवाब (Part 2)"];
+  const days=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()+i);return `<li>${x.toLocaleDateString("hi-IN",{weekday:"long",day:"numeric",month:"short"})}: ${plan[i%2]}</li>`}).join("");
+  $("planner").innerHTML=`<div class="mut">सुझाया हुआ 7 दिन का calendar</div><ol>${days}</ol>`;
+}).catch(e=>$("sub").textContent="गड़बड़: "+e.message);
+</script>
+</body>
+</html>
